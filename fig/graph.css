@@ -1,0 +1,32 @@
+/* The deck's graph diagrams (PLAN.md row 42). Colours come from the theme's
+   variables, so light and dark both read; shape and dash tell marks apart
+   as well as colour. */
+.st-stage svg .node { fill: var(--panel); stroke: var(--fg); stroke-width: 2.5; }
+.st-stage svg [data-s].lit .node, .st-stage svg .node.hot { stroke: var(--accent); stroke-width: 4; fill: var(--lit); }
+.st-stage svg .edge { stroke: var(--muted); stroke-width: 3; fill: none; }
+.st-stage svg .chord { stroke: var(--ok); stroke-width: 6; fill: none; }
+.st-stage svg .cycle { stroke: var(--bad); stroke-width: 6; fill: none; stroke-dasharray: 12 7; }
+.st-stage svg .path-a { stroke: var(--req); stroke-width: 5; fill: none; }
+.st-stage svg .path-b { stroke: var(--msg); stroke-width: 5; fill: none; stroke-dasharray: 4 6; }
+.st-stage svg .gone { fill: var(--panel); opacity: 0.7; }
+.st-stage svg .badge { fill: var(--accent); }
+.st-stage svg text.badge-t { fill: var(--panel); font-weight: 700; font-size: 18px; }
+.st-stage svg text.lbl { font-weight: 700; }
+.st-stage svg text.small { font-size: 17px; }
+.st-stage svg text.muted { fill: var(--muted); }
+.st-stage svg text.bad { fill: var(--bad); font-weight: 700; }
+.st-stage svg text.ok { fill: var(--ok); font-weight: 700; }
+.st-stage svg text.acc { fill: var(--accent); font-weight: 700; }
+.st-stage svg .area { fill: var(--zone-a); stroke: var(--line); stroke-width: 2; }
+.st-stage svg .area-b { fill: var(--zone-b); stroke: var(--line); stroke-width: 2; }
+.st-stage svg .area-c { fill: var(--zone-c); stroke: var(--line); stroke-width: 2; }
+.st-stage svg .win { fill: var(--zone-b); stroke: var(--res); stroke-width: 2; }
+.st-stage svg .sweep { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 5; }
+.st-stage svg .axis { stroke: var(--muted); stroke-width: 2; }
+.st-stage svg .site { fill: var(--muted); opacity: 0.55; }
+.st-stage svg .hub { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.st-stage svg .spoke { stroke: var(--accent); stroke-width: 1; opacity: 0.45; }
+.st-stage svg .far { fill: none; stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; }
+.st-stage svg .lower { fill: var(--zone-b); stroke: var(--ok); stroke-width: 2; }
+.st-stage svg .upper { fill: var(--zone-d); stroke: var(--bad); stroke-width: 2; }
+.st-stage svg .gone-e { stroke: var(--panel); stroke-width: 10; opacity: 0.85; }

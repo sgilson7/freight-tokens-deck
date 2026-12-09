@@ -1,0 +1,274 @@
+Proving delivery plans right
+
+1. Proving delivery plans right
+  What you can prove about less than truckload delivery from the shape of a network, and how to build that rigour into a system
+  Findings from the freight tokens playground · December 2026
+  Made-up shipments on generated networks and one network estimated from public Census data. No company data.
+  Notes: We want plans we can trust and numbers that tell us how good they are. The data here is either made up or public.
+
+2. What you'll learn to check
+  - The terms you'll need to describe our network (nodes, routes, tokens, windows)
+  - Four ways to make claims about plans checkable
+  - Why a chordal graph makes a hard problem easy, proved one step at a time
+  - What the experiments found as network shape, size and density changed
+  - What to build into our system
+  Notes: The team doesn't need to know any graph theory. Take the proof one picture at a time, because that's usually the hardest part to follow.
+
+3. A delivery network is a graph
+  1. You have a depot where trucks wait (D), a hub (H) and customers A to E. These places are nodes.
+  2. Routes join nodes. Each has a travel time in minutes.
+  3. Each shipment has a volume, an origin, a destination and a window between release and deadline.
+  4. Represent the truck as a token. It starts at the depot.
+  5. The truck drives to the origin and loads the 3 units.
+  6. At the hub it can hand the shipment off to another token.
+  7. The truck unloads at the destination before the deadline. A validator replays every one of these steps.
+  This is the kind of delivery network the claims describe.
+  Notes: Click through the steps. The idea comes from token passing networks. A truck is a token that moves, loads, splits, merges or hands off at nodes.
+
+4. Why less than truckload is hard
+  In full truckload, you have one load per truck. Which loads a truck can do in a row forms a partial order. A matching gives you the fewest trucks quickly and exactly.
+  In less than truckload, shipments share trucks according to volume. You're now routing with capacities and deadlines. That's NP-hard even on a tree (review 04).
+  We can't promise the cheapest plan quickly. We can check every plan and prove how far its cost could be from the cheapest.
+  Notes: NP-hard means no one knows a method that's always fast. So we need ways to check plans and bound their costs even without a perfect algorithm.
+
+5. How you check a plan
+  1. The protocol joins the nodes with routes. Here it builds a tree backbone.
+  2. It gives you a certificate containing each node's parent in the tree.
+  3. The checker confirms one fewer route than nodes and one root. It checks that every parent route exists and every node reaches the root. It doesn't call the protocol's code.
+  4. A certificate counts as checked only if it passes.
+  5. The planner proposes the trucks and their steps. You can use greedy, local search or exact search.
+  6. The validator replays every step, checking capacity, deadlines, routes and hand-offs.
+  7. Add driving costs to the charge for each truck. For a valid plan, that gives you an upper bound on the cheapest plan.
+  8. Each lower bound comes from one part of the structure, such as overlapping windows, bridges, a Steiner tree or moats.
+  9. Combine the largest truck bound and the largest minutes bound to get the cost bound.
+  10. The gap is how far the plan cost is above the bound, in thousandths of the bound. A plan is never below its bound. A test checks that on every family.
+  Notes: Play each tab. On the left you have claims, and on the right you have checks. The check shares no code with the claim it checks. Point out the tree checker in the code panel. It's about twenty lines anyone can read. The planner can be as clever and as buggy as it likes. Nothing it says counts until something else checks it.
+
+6. Upper bound, lower bound, gap
+  1. Once you have a valid plan, you have an upper bound. The cheapest plan can't cost more than that.
+  2. A lower bound proves that no plan can cost less.
+  3. The cheapest plan costs somewhere between the bounds. The gap tells you how much you could still save.
+  4. Using overlapping windows, bridges, a Steiner tree and moats raised the bound on trees from 568 to 862.
+  5. Across seven network families, the mean gap fell from about 1,300 to 656 thousandths of the bound.
+  Means for the tree family, from 50 instances of 12 nodes.
+  Notes: How good is the best plan you've found? A gap of 500 thousandths means it could cost at most half again as much as the cheapest plan. It could be much closer.
+
+7. Four habits of rigour
+  - Give each claim a numbered theorem, its proof and the tests that check it. If a named test doesn't exist, a test fails.
+  - Make each claim carry a certificate that separate, simple code can check quickly.
+  - Break the behaviour on purpose and require the test to catch it. The tests caught all 74 planted defects.
+  - Work out expected values by hand, never from the program's output.
+  182 tests pass. The browser page, the experiments and the checks share one Rust core.
+  Notes: Each habit costs little on its own. Together they mean a wrong claim has to get past all four.
+
+8. What the theorems prove and how they're checked
+  Theorem | Claim | Checked by
+  1-6 | No valid plan costs less than the lower bounds | Tight by hand on a line, cycle and star. Checked on every family.
+  7 | A valid plan's cost is an upper bound | The validator replays every step and shares no planner code
+  8-9 | Local search never loses to insertion. Exact search is cheapest among direct plans. | Tests compare all three on every family
+  10-13 | Chordal graphs have elimination orderings you can find quickly and use to get the largest clique | Certificate checker and a strip of triangles worked by hand
+  14 | One sweep finds the most time windows open at once | A sweep test with touching windows
+  15-17 | Each protocol's network has the structure it promises | Certificates checked on every seed and broken by planted defects
+  Notes: This table summarises THEORY.md. Every row names the tests for its theorem. You can find those tests in the repository.
+
+9. How many groups do you have to check?
+  A clique is a group of places that are all joined to each other. In general, finding the largest is hard. You may have to try every subset.
+  30 places means over a billion subsets. On a chordal graph you need 30 looks.
+  The next eight slides work through the proof one picture at a time. You can use the same pattern for most structure proofs.
+  Notes: 2 to the 30 is 1,073,741,824. The claim is that one property of the graph lets you do this in a single pass.
+
+10. What chordal means
+  1. Join four places in a ring (A, B, D, C).
+  2. Walk from A to B to D to C and back. You've walked a cycle of four places.
+  3. There's no route across the ring. If a cycle of four or more has no shortcut, the graph isn't chordal.
+  4. Add a route from B to C. A shortcut across a cycle is called a chord.
+  5. Now every cycle of four or more has a chord. The graph is chordal, made up of triangles.
+  Notes: Chordal describes a property of every cycle. Grids aren't chordal. Trees, hub stars and our regions protocol are.
+
+11. Simplicial: all your neighbours know each other
+  1. Take a strip of four triangles with six places and nine routes. It's chordal.
+  2. Look at A. Its neighbours are B and C.
+  3. B and C are joined, so all of A's neighbours know each other. A is simplicial.
+  4. Look at C. Its neighbours are A, B, D and E.
+  5. A and D aren't joined, so C isn't simplicial.
+  6. F is simplicial too because its neighbours D and E are joined.
+  Notes: Simplicial is a local property. You can check it by looking at one place and its neighbours.
+
+12. Dirac's lemma: there's always a simplicial place
+  1. Take two places, a and b, that aren't joined.
+  2. Remove a smallest set S of places that cuts a off from b. The claim is that everything in S is joined to everything else in S.
+  3. Suppose x and y in S aren't joined.
+  4. S is smallest, so x and y both have neighbours on a's side. Take the shortest path from x to y through a's side.
+  5. Do the same through b's side.
+  6. The paths give you a cycle of at least four places. A shortcut would jump between the sides or shorten a shortest path. Neither can happen, so the cycle breaks chordality.
+  7. So x and y are joined, and every smallest separator is a clique. Repeat the argument on each side (induction) to find a simplicial place on each side.
+  Theorem 10 (Dirac 1961). In a proof by contradiction, you assume the opposite and follow it until you get something impossible.
+  Notes: The move here is to suppose the claim is false. Assume x and y aren't joined. This gives you a cycle with no chord, which a chordal graph can't have. So the assumption was wrong.
+
+13. Peel one place at a time
+  1. A is simplicial. Peel it off first.
+  2. Write A down as number 1. The graph stays chordal because removing a place can't add a cycle without a chord.
+  3. B is now simplicial (C and D are joined). Number 2.
+  4. C: number 3.
+  5. D: number 4.
+  6. E: number 5.
+  7. F: number 6.
+  8. A, B, C, D, E, F is a perfect elimination ordering. For each place, all its later neighbours are joined to each other.
+  Theorem 11. A graph has such an elimination ordering exactly when it's chordal.
+  Notes: Dirac's lemma gives you a simplicial place. Remove it and the graph stays chordal, so you can keep peeling. The order you peel them in is the certificate.
+
+14. How the ordering proves chordality
+  1. Number the places in the elimination order.
+  2. Pick any cycle of four or more. Here it's A, B, D, C.
+  3. A comes first in the ordering. Its two neighbours on the cycle, B and C, come later.
+  4. The ordering says later neighbours are all joined. So the route from B to C is a chord.
+  5. That works for every cycle of four or more, so the graph is chordal. To check an ordering you look at each place and its later neighbours once.
+  Notes: Anyone can check the ordering quickly without trusting the person who found it. That's what makes it a certificate, and certify.rs does the check.
+
+15. Finding the order fast
+  1. In maximum cardinality search, every place counts how many of its neighbours you've visited. All counts start at 0.
+  2. Visit A first (ties go to the earliest letter). B and C now each count 1.
+  3. Visit B because it's tied with C and comes first. C counts 2 and D counts 1.
+  4. C has the highest count, so visit it. D counts 2 and E counts 1.
+  5. Visit D. E counts 2 and F counts 1.
+  6. Visit E. F counts 2.
+  7. Visit F. Every place is visited.
+  8. Reverse the visits to get F, E, D, C, B, A. That's a perfect elimination ordering (Theorem 12). If the graph isn't chordal, the check fails and points to a cycle with no chord.
+  A test in the core checks this exact order on this strip (row 42).
+  Notes: Tarjan and Yannakakis, 1984. The time it takes is proportional to the size of the network, so it works fine for thousands of places.
+
+16. Find the largest clique in one pass
+  1. Use the order F, E, D, C, B, A. For each place, count its neighbours that come later.
+  2. F has 2 later neighbours, D and E. Together with F they form a clique of 3.
+  3. E: C and D, 2. D: B and C, 2. C: A and B, 2. B: A, 1. A: none.
+  4. Add one to the biggest count and you get the largest clique size, 3. The treewidth is one less than the clique size, 2.
+  5. You look six times instead of checking up to 64 subsets. With 30 places, you look 30 times instead of checking over a billion subsets.
+  Theorem 13 (Gavril 1972). The same order also colours the graph with as few colours as possible.
+  Notes: On a chordal graph, you can find an elimination ordering and use it to find the largest clique. You go from exponential to polynomial work by replacing a search over subsets with a single pass.
+
+17. How shipment windows form cliques
+  1. A shipment has a window from release to deadline. Draw each window as a bar on a clock.
+  2. If two shipment windows overlap, those shipments conflict. That's an interval graph, and every interval graph is chordal (Theorem 14).
+  3. Sweep a line from left to right and count the open windows. There is 1 open.
+  4. 2 open.
+  5. 3 open. S1, S2 and S3 overlap here.
+  6. Still 3 open because S1 closed and S4 opened.
+  7. 3 again, then 2 near the end.
+  8. The largest clique is the most windows open at once, 3. You found it in one sweep. The load bound sweeps a shorter stretch for each shipment. It runs from the latest possible pickup to the earliest possible delivery, when the shipment has to be on a truck. The most volume aboard at once, divided by a truck's capacity, is a lower bound on trucks.
+  Notes: The playground's load bound comes from the same kind of sweep. It gives the planner a number. You need at least this many trucks, whatever the plan.
+
+18. How to build a structure proof
+  - Find a local property the structure guarantees. Look for a simplicial place, a leaf in a tree or a spoke in a hub star.
+  - Show that removing that place preserves the structural property.
+  - Use the removal order as a certificate anyone can check.
+  - Use that order to answer hard questions in one pass.
+  The same recipe works for trees, bounded treewidth and every protocol here.
+  Notes: If the team remembers one thing from the proof, make it this recipe. It gives you a way to read and write structure proofs.
+
+19. Why small treewidth helps
+  1. Group nearby places into regions, each a clique. These are clique-tree regions.
+  2. Join the regions in a tree by single routes. Every cycle stays within one region, so the network is chordal (Theorem 17).
+  3. The treewidth is smaller than the region size. Here it's 3.
+  4. In dynamic programming, each region solves its part for each way freight can cross its one link. It passes a short table up the tree.
+  5. The hard part grows with the region size. A bigger network adds more regions, each solved the same way. That's how bounded treewidth turns many exponential problems into polynomial ones.
+  6. Routing with capacities and deadlines stays NP-hard even on trees. We can use the structure to get exact bounds and certificates.
+  Notes: The full routing problem is still hard. The structure lets you solve parts of it exactly and check claims about them.
+
+20. Four ways to build the network
+  1. A tree backbone is the shortest network that reaches every place. Every route is a bridge, so the bounds count every crossing exactly.
+  2. For a hub star, choose about the square root of the number of places as hubs. Join the hubs and connect every other place to its nearest hub. Any two places are at most three routes and two hand-offs apart.
+  3. Divide the places into small regions, each a clique, and join the regions in a tree. You get a chordal graph with small treewidth.
+  4. Join each place to its nearest few neighbours. Nearest roads is the baseline, with no promised structure.
+  5. Each protocol produces a certificate of its structure. Separate code checks it on every run.
+  Notes: When you choose a network construction protocol, you're trading off road minutes, path length and what you can prove about the network.
+
+21. What each network shape costs and lets you prove
+  Protocol | Road minutes | Path stretch | Best plan | Lower bound | Gap | All on time | Treewidth
+  Tree backbone | 165 | 1.38 | 1050 | 738 | 482 | 37 of 50 | 1
+  Hub star | 328 | 1.58 | 1150 | 769 | 668 | 31 of 50 | 2
+  Clique-tree regions | 501 | 1.55 | 1064 | 668 | 761 | 30 of 50 | 3
+  Nearest roads | 460 | 1.12 | 876 | 509 | 785 | 48 of 50 | 4
+  Notes: Look at the tree row. It uses the least road and has the tightest bound. But longer paths mean it misses a deadline on 13 of 50 instances. Nearest roads serves almost everything, with the loosest bound.
+
+22. Network shape trades cost against service and proof
+  - The tree uses the least road and is the easiest to prove (gap 482). But it's all on time on 37 of 50 days, against 48 for nearest roads.
+  - With nearest roads, 48 of 50 days finish on time. Its bound is the loosest (gap 785).
+  - No shape wins all three. Choose the shape for what you need to guarantee.
+  Notes: Decide what you need to guarantee about cost, hand-offs and service. That should determine which network shape you choose.
+
+23. How many shipments go unserved as the network grows?
+  Places | Tree backbone | Hub star | Clique-tree regions | Nearest roads | Road minutes: tree / hubs / roads
+  50 | 4.4 | 1.7 | 6.3 | 2.4 | 332 / 1,408 / 828
+  100 | 14.7 | 3.4 | 26.3 | 5.6 | 453 / 2,850 / 1,106
+  200 | 32.8 | 7.4 | 58.6 | 16.4 | 613 / 5,556 / 1,462
+  400 | 80.8 | 10.6 | 123.3 | 22.0 | 819 / 10,588 / 1,924
+  Notes: As the network grows, the hub star serves the most shipments. But its hub mesh grows with the square of the number of hubs. Paths in trees and regions get so long that you can't meet deadlines.
+
+24. Past about eight neighbours, more road buys almost nothing
+  Neighbours each | Routes | Road minutes | Unserved | All on time | Best plan | Treewidth
+  1 | 99 | 447 | 12.0 | 0 of 10 | 5634 | 1
+  3 | 188 | 1,074 | 4.8 | 2 of 10 | 5248 | 5
+  5 | 303 | 2,198 | 0.2 | 8 of 10 | 4647 | 9
+  8 | 476 | 4,369 | 0 | 10 of 10 | 4198 | 14
+  21 | 1,238 | 19,303 | 0 | 10 of 10 | 4073 | 35
+  99 (all) | 4,950 | 193,643 | 0 | 10 of 10 | 4127 | 99
+  Notes: Going from 3 to 5 neighbours cuts unserved shipments from 4.8 to 0.2 a run. At 8, all 10 runs are on time. Past 8, the best plan gets at most 3% cheaper while road minutes explode. Treewidth climbs too, so structure-based methods stop helping.
+
+25. At 100 places and up, we can't yet certify plan quality
+  The gap between the best valid plan and the lower bound grows with the network. It's under 0.8 times the bound at 12 places. It's about 1.4 to 1.8 at 50 and about 2.4 to 3 at 100.
+  No valid plan fell below its bound (272 valid plans checked). The bounds are sound, but they're loose at scale. Exact search can't finish there.
+  Certainty runs out as the network grows. The next step is to get bounds that split the network by region.
+  Notes: On a large network, we can say whether a plan is valid. We can't yet say how close it is to the cheapest plan. That's where the next research belongs.
+
+26. Estimating a network from public data
+  1. Plot 189 metro and micro areas in seven Southeast states and size them by population (Census 2023).
+  2. Find the areas with the most large warehouses (250 or more employees, County Business Patterns 2022). The likely hubs are Atlanta, Memphis, Charlotte, Nashville, Miami, Lakeland, Jacksonville and Orlando.
+  3. Draw a line from each area to its nearest likely hub. This represents the last mile.
+  4. Along the Gulf coast and in the mountains, 22 areas are more than four hours from any likely hub. That's where smaller carriers or partner terminals would finish deliveries.
+  Estimate drive times from straight-line miles times 1.2 at 55 miles an hour. These aren't road distances.
+  Notes: You can sketch where hubs are likely to be using only public data. Look at where people live and where warehouses cluster. There's no company data here.
+
+27. How far people are from a likely hub
+  Region | Likely hubs | Within 1 hour | 2 hours | 4 hours | 8 hours
+  Southeast (189 areas) | 8 | 40% | 65% | 92% | 100%
+  Contiguous states (917 areas) | 12 | 28% | 35% | 57% | 82%
+  Notes: Nationally, these are the top 12 areas by large warehouses. Riverside-San Bernardino, Dallas-Fort Worth, Atlanta, Chicago, New York, Los Angeles, Philadelphia, Memphis, Columbus, Indianapolis, Phoenix and Houston.
+
+28. Where is the last mile too long?
+  On the estimated Southeast network, a hub star on the likely hubs left 1.3 of 40 shipments unserved a day. The tree backbone left 16.8 unserved, and nearest roads left 0.2.
+  Gulfport-Biloxi (414 minutes) and Mobile (388) are the farthest areas from any likely hub. These are natural places for a smaller terminal or partner carrier.
+  Notes: You can make this last-mile table cheaply. It shows where the network is thin before you even start working with company data.
+
+29. What to build into the system
+  - Keep the planner and checker separate. Have an independent validator replay every plan before it goes out.
+  - Report every plan with its lower bound and gap. The gap tells you how much you could still save.
+  - Require a certificate for each structural claim, such as an elimination ordering, a tree's parents or a hub list. Check it in code anyone can read.
+  - Plant defects in the code to check the tests. A test counts only when breaking the code makes it fail.
+  - Choose the network shape for what you need to guarantee. Use a tree for the tightest bounds, a hub star for few hand-offs, or five to eight nearest neighbours for service. Never build a dense mesh.
+  - Sketch likely hubs and last-mile gaps from public data before spending money on data work.
+  - Work on bounds that split large networks by region, because that's where we lose certainty.
+  Notes: Leave this slide up for questions. Each of these is something the team can do this quarter.
+
+30. Where the evidence stops
+  - The shipments are made up. The Southeast and national networks come from public Census counts, with no data from any firm.
+  - Travel times are fixed. In the playground, real delays are tested only by adding random jitter.
+  - The validator accepts hand-offs, but every algorithm sends each shipment on one truck. Splitting loads near customers hasn't been built yet, so some of the gap may come from the plans.
+  - Estimated drive times use straight lines times 1.2 in place of road distances.
+  Notes: Say these limits out loud. Part of rigour is knowing where the evidence stops.
+
+31. Sources
+  - G. A. Dirac, On rigid circuit graphs, Abh. Math. Sem. Univ. Hamburg 25 (1961) 71-76.
+  - D. R. Fulkerson and O. A. Gross, Incidence matrices and interval graphs, Pacific J. Math. 15 (1965) 835-855.
+  - F. Gavril, Algorithms for minimum coloring, maximum clique, minimum covering by cliques, and maximum independent set of a chordal graph, SIAM J. Comput. 1 (1972) 180-187.
+  - R. E. Tarjan and M. Yannakakis, Simple linear-time algorithms to test chordality of graphs, SIAM J. Comput. 13 (1984) 566-579.
+  - S. E. Dreyfus and R. A. Wagner, The Steiner problem in graphs, Networks 1 (1971) 195-207.
+  - M. X. Goemans and D. P. Williamson, A general approximation technique for constrained forest problems, SIAM J. Comput. 24 (1995) 296-317.
+  - G. Kontoravdis and J. F. Bard, A GRASP for the vehicle routing problem with time windows, ORSA J. Comput. 7 (1995) 10-23.
+  - US Census Bureau: 2023 Gazetteer (CBSA), 2023 population estimates, 2022 County Business Patterns.
+  Notes: Each source's record has been checked. THEORY.md says which claims were checked in the source itself.
+
+32. Try it
+  On the Watch page, you can watch a day of deliveries on each network. Click a truck or place to see what it carries. Lay your own roads and try to beat the protocols' scores.
+  In the lab, you can run every algorithm, see every bound and export experiments as CSV.
+  sgilson7.github.io/freight-tokens
+  Notes: If there's time, open the Watch page and let someone lay roads. In a minute you can see the trade-off between road minutes and service.
