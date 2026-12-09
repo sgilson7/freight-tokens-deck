@@ -10,6 +10,7 @@ Proving delivery plans right
   - The terms you'll need to describe our network (nodes, routes, tokens, windows)
   - Four ways to make claims about plans checkable
   - Why a chordal graph makes a hard problem easy, proved one step at a time
+  - How to prove when freight can and can't arrive
   - What the experiments found as network shape, size and density changed
   - What to build into our system
   Notes: The team doesn't need to know any graph theory. Take the proof one picture at a time, because that's usually the hardest part to follow.
@@ -56,9 +57,9 @@ Proving delivery plans right
 7. Four habits of rigour
   - Give each claim a numbered theorem, its proof and the tests that check it. If a named test doesn't exist, a test fails.
   - Make each claim carry a certificate that separate, simple code can check quickly.
-  - Break the behaviour on purpose and require the test to catch it. The tests caught all 74 planted defects.
+  - Break the behaviour on purpose and require the test to catch it. The tests caught all 82 planted defects.
   - Work out expected values by hand, never from the program's output.
-  182 tests pass. The browser page, the experiments and the checks share one Rust core.
+  191 tests pass. The browser page, the experiments and the checks share one Rust core.
   Notes: Each habit costs little on its own. Together they mean a wrong claim has to get past all four.
 
 8. What the theorems prove and how they're checked
@@ -69,6 +70,7 @@ Proving delivery plans right
   10-13 | Chordal graphs have elimination orderings you can find quickly and use to get the largest clique | Certificate checker and a strip of triangles worked by hand
   14 | One sweep finds the most time windows open at once | A sweep test with touching windows
   15-17 | Each protocol's network has the structure it promises | Certificates checked on every seed and broken by planted defects
+  18-19 | No plan delivers before the shortest drive allows. A plan whose hand-offs are safe stays on time under every delay up to a cap. | A worked example by hand, and every delayed replay of every plan with a promise
   Notes: This table summarises THEORY.md. Every row names the tests for its theorem. You can find those tests in the repository.
 
 9. How many groups do you have to check?
@@ -174,7 +176,45 @@ Proving delivery plans right
   6. Routing with capacities and deadlines stays NP-hard even on trees. We can use the structure to get exact bounds and certificates.
   Notes: The full routing problem is still hard. The structure lets you solve parts of it exactly and check claims about them.
 
-20. Four ways to build the network
+20. Two promises about when freight arrives
+  1. Your customer asks when the freight will arrive. You can answer with two promises, and each one needs its own proof.
+  2. Never before is a lower bound. It's true of every plan, so no plan can beat it, however clever.
+  3. Never after is an upper bound for one plan. It holds however late each drive runs, up to a cap you choose. Here the cap is 30%.
+  4. If the never-after minute comes before the deadline, you've proved the plan is on time without trying a single delay.
+  Notes: These are the cost bounds from earlier, turned to time. The next three slides prove each one on the same small example, and the core's tests check every number in it.
+
+21. Never before: follow the freight
+  1. One shipment goes from A to B. Trucks start at the depot, and the hub is where they can hand off.
+  2. It's released at 8:00, so nothing can load it earlier.
+  3. A truck has to reach A first. The nearest depot is 20 minutes away, so the earliest it can be loaded is 8:20.
+  4. Now follow the freight, not the trucks. It's always on a truck, or passing between two trucks at one place in one minute. So it travels one path from A to B.
+  5. No path from A to B takes less than 60 plus 50 minutes. Delays only make drives longer.
+  6. So it never arrives before 10:10, whatever the plan, the hand-offs or the delays. A truck sent straight there arrives at 10:10, so you can't promise a later minute without looking at the plan.
+  Notes: Here the freight is the token. Picturing the trucks as tokens is how you check a plan. Picturing the freight as the token is how you prove when it can't arrive. Theorem 18 in THEORY.md has the full proof.
+
+22. Never after: replay the plan at its slowest
+  1. A plan keeps its own clock. Truck 1 picks up at A and hands off at the hub, and truck 2 takes the freight on to B.
+  2. A truck's next minute is its last one plus a drive, or the later of two minutes when it waits. Neither gets earlier when a drive gets longer.
+  3. So make every road 30% slower and replay the plan. No step happens later than it does in this replay.
+  4. It's delivered at 10:10 with no delays, and at 10:49 at the slowest, before the 11:00 deadline. That looks like a promise, but it isn't one yet.
+  Notes: That's the whole argument for one truck. Adding a drive and taking the later of two minutes are the only steps, and both only go up when what goes in goes up.
+
+23. The catch: a hand-off needs both trucks
+  1. Truck 1 reaches the hub between 9:20 and 9:44. Truck 2 gets there between 9:20 and 9:44 too, and drives on at once.
+  2. The slowest replay slows both trucks. They both reach the hub at 9:44 and meet, so the replay passes.
+  3. Real delays don't line up. If truck 1 is late and truck 2 isn't, truck 2 leaves at 9:20 and the freight is stuck at the hub.
+  4. A hand-off is safe when the receiving truck is there by the giving truck's earliest arrival and still there at its latest.
+  5. Have both trucks wait at the hub until 9:44. Now every mix of delays still meets, and the plan promises delivery between 10:34 and 10:49.
+  Notes: This is Theorem 19. Check every hand-off's window, then replay at the slowest. The promise costs 24 minutes when nothing runs late, since the plan now delivers at 10:34, not 10:10. It's the same fix as the hub plan with slack.
+
+24. Every plan with a promise was on time
+  148 of 2,100 plans had a never-after promise, and every one was on time in all 5,920 of their delayed replays.
+  - 42 more plans were on time in all 40 random replays, but each one is late when every road is at its slowest. Sampling missed it.
+  - Plain hub plans had 1,702 unsafe hand-offs out of 1,842. The hub plan with slack had none out of 1,086.
+  - Of the 1,952 plans with no promise, 1,932 have a shipment that's late at the slowest.
+  Notes: These are the 350 instances from the delay runs, under six algorithms, with every drive up to 30% longer. A promise is a proof, and 40 clean replays are only a sample.
+
+25. Four ways to build the network
   1. A tree backbone is the shortest network that reaches every place. Every route is a bridge, so the bounds count every crossing exactly.
   2. For a hub star, choose about the square root of the number of places as hubs. Join the hubs and connect every other place to its nearest hub. Any two places are at most three routes and two hand-offs apart.
   3. Divide the places into small regions, each a clique, and join the regions in a tree. You get a chordal graph with small treewidth.
@@ -182,7 +222,7 @@ Proving delivery plans right
   5. Each protocol produces a certificate of its structure. Separate code checks it on every run.
   Notes: When you choose a network construction protocol, you're trading off road minutes, path length and what you can prove about the network.
 
-21. What each network shape costs and lets you prove
+26. What each network shape costs and lets you prove
   Protocol | Road minutes | Path stretch | Best plan | Lower bound | Gap | All on time | Treewidth
   Tree backbone | 165 | 1.38 | 1050 | 738 | 482 | 37 of 50 | 1
   Hub star | 328 | 1.58 | 1150 | 769 | 668 | 31 of 50 | 2
@@ -190,13 +230,13 @@ Proving delivery plans right
   Nearest roads | 460 | 1.12 | 876 | 509 | 785 | 48 of 50 | 4
   Notes: Look at the tree row. It uses the least road and has the tightest bound. But longer paths mean it misses a deadline on 13 of 50 instances. Nearest roads serves almost everything, with the loosest bound.
 
-22. Network shape trades cost against service and proof
+27. Network shape trades cost against service and proof
   - The tree uses the least road and is the easiest to prove (gap 482). But it's all on time on 37 of 50 days, against 48 for nearest roads.
   - With nearest roads, 48 of 50 days finish on time. Its bound is the loosest (gap 785).
   - No shape wins all three. Choose the shape for what you need to guarantee.
   Notes: Decide what you need to guarantee about cost, hand-offs and service. That should determine which network shape you choose.
 
-23. How many shipments go unserved as the network grows?
+28. How many shipments go unserved as the network grows?
   Places | Tree backbone | Hub star | Clique-tree regions | Nearest roads | Road minutes: tree / hubs / roads
   50 | 4.4 | 1.7 | 6.3 | 2.4 | 332 / 1,408 / 828
   100 | 14.7 | 3.4 | 26.3 | 5.6 | 453 / 2,850 / 1,106
@@ -204,7 +244,7 @@ Proving delivery plans right
   400 | 80.8 | 10.6 | 123.3 | 22.0 | 819 / 10,588 / 1,924
   Notes: As the network grows, the hub star serves the most shipments. But its hub mesh grows with the square of the number of hubs. Paths in trees and regions get so long that you can't meet deadlines.
 
-24. Past about eight neighbours, more road buys almost nothing
+29. Past about eight neighbours, more road buys almost nothing
   Neighbours each | Routes | Road minutes | Unserved | All on time | Best plan | Treewidth
   1 | 99 | 447 | 12.0 | 0 of 10 | 5634 | 1
   3 | 188 | 1,074 | 4.8 | 2 of 10 | 5248 | 5
@@ -214,13 +254,13 @@ Proving delivery plans right
   99 (all) | 4,950 | 193,643 | 0 | 10 of 10 | 4127 | 99
   Notes: Going from 3 to 5 neighbours cuts unserved shipments from 4.8 to 0.2 a run. At 8, all 10 runs are on time. Past 8, the best plan gets at most 3% cheaper while road minutes explode. Treewidth climbs too, so structure-based methods stop helping.
 
-25. At 100 places and up, we can't yet certify plan quality
+30. At 100 places and up, we can't yet certify plan quality
   The gap between the best valid plan and the lower bound grows with the network. It's under 0.8 times the bound at 12 places. It's about 1.4 to 1.8 at 50 and about 2.4 to 3 at 100.
   No valid plan fell below its bound (272 valid plans checked). The bounds are sound, but they're loose at scale. Exact search can't finish there.
   Certainty runs out as the network grows. The next step is to get bounds that split the network by region.
   Notes: On a large network, we can say whether a plan is valid. We can't yet say how close it is to the cheapest plan. That's where the next research belongs.
 
-26. Estimating a network from public data
+31. Estimating a network from public data
   1. Plot 189 metro and micro areas in seven Southeast states and size them by population (Census 2023).
   2. Find the areas with the most large warehouses (250 or more employees, County Business Patterns 2022). The likely hubs are Atlanta, Memphis, Charlotte, Nashville, Miami, Lakeland, Jacksonville and Orlando.
   3. Draw a line from each area to its nearest likely hub. This represents the last mile.
@@ -228,20 +268,20 @@ Proving delivery plans right
   Estimate drive times from straight-line miles times 1.2 at 55 miles an hour. These aren't road distances.
   Notes: You can sketch where hubs are likely to be using only public data. Look at where people live and where warehouses cluster. There's no company data here.
 
-27. How far people are from a likely hub
+32. How far people are from a likely hub
   Region | Likely hubs | Within 1 hour | 2 hours | 4 hours | 8 hours
   Southeast (189 areas) | 8 | 40% | 65% | 92% | 100%
   Contiguous states (917 areas) | 12 | 28% | 35% | 57% | 82%
   Notes: Nationally, these are the top 12 areas by large warehouses. Riverside-San Bernardino, Dallas-Fort Worth, Atlanta, Chicago, New York, Los Angeles, Philadelphia, Memphis, Columbus, Indianapolis, Phoenix and Houston.
 
-28. Where is the last mile too long?
+33. Where is the last mile too long?
   On the estimated Southeast network, a hub star on the likely hubs left 1.3 of 40 shipments unserved a day. The tree backbone left 16.8 unserved, and nearest roads left 0.2.
   Gulfport-Biloxi (414 minutes) and Mobile (388) are the farthest areas from any likely hub. These are natural places for a smaller terminal or partner carrier.
   Notes: You can make this last-mile table cheaply. It shows where the network is thin before you even start working with company data.
 
-29. What to build into the system
+34. What to build into the system
   - Keep the planner and checker separate. Have an independent validator replay every plan before it goes out.
-  - Report every plan with its lower bound and gap. The gap tells you how much you could still save.
+  - Report every plan with its lower bound and gap, and every shipment with its never-before and never-after minutes.
   - Require a certificate for each structural claim, such as an elimination ordering, a tree's parents or a hub list. Check it in code anyone can read.
   - Plant defects in the code to check the tests. A test counts only when breaking the code makes it fail.
   - Choose the network shape for what you need to guarantee. Use a tree for the tightest bounds, a hub star for few hand-offs, or five to eight nearest neighbours for service. Never build a dense mesh.
@@ -249,14 +289,15 @@ Proving delivery plans right
   - Work on bounds that split large networks by region, because that's where we lose certainty.
   Notes: Leave this slide up for questions. Each of these is something the team can do this quarter.
 
-30. Where the evidence stops
+35. Where the evidence stops
   - The shipments are made up. The Southeast and national networks come from public Census counts, with no data from any firm.
   - Travel times are fixed. In the playground, real delays are tested only by adding random jitter.
+  - The never-after promise covers drives up to 30% longer, with no freight set down along the way. A breakdown or a closed road is outside it.
   - The validator accepts hand-offs, but every algorithm sends each shipment on one truck. Splitting loads near customers hasn't been built yet, so some of the gap may come from the plans.
   - Estimated drive times use straight lines times 1.2 in place of road distances.
   Notes: Say these limits out loud. Part of rigour is knowing where the evidence stops.
 
-31. Sources
+36. Sources
   - G. A. Dirac, On rigid circuit graphs, Abh. Math. Sem. Univ. Hamburg 25 (1961) 71-76.
   - D. R. Fulkerson and O. A. Gross, Incidence matrices and interval graphs, Pacific J. Math. 15 (1965) 835-855.
   - F. Gavril, Algorithms for minimum coloring, maximum clique, minimum covering by cliques, and maximum independent set of a chordal graph, SIAM J. Comput. 1 (1972) 180-187.
@@ -267,7 +308,7 @@ Proving delivery plans right
   - US Census Bureau: 2023 Gazetteer (CBSA), 2023 population estimates, 2022 County Business Patterns.
   Notes: Each source's record has been checked. THEORY.md says which claims were checked in the source itself.
 
-32. Try it
+37. Try it
   On the Watch page, you can watch a day of deliveries on each network. Click a truck or place to see what it carries. Lay your own roads and try to beat the protocols' scores.
   In the lab, you can run every algorithm, see every bound and export experiments as CSV.
   sgilson7.github.io/freight-tokens
