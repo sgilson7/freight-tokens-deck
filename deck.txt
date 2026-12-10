@@ -1,265 +1,265 @@
 Proving delivery plans right
 
 1. Proving delivery plans right
-  What you can prove about less than truckload delivery from the shape of a network, and how to build that rigour into a system
+  How network structure helps you prove claims about less-than-truckload delivery and incorporate those proofs into a system
   Findings from the freight tokens playground · December 2026
-  Made-up shipments on generated networks and one network estimated from public Census data. No company data.
-  Notes: We want plans we can trust and numbers that tell us how good they are. The data here is either made up or public.
+  Synthetic shipments on generated networks and one network estimated from public Census data. No company data.
+  Notes: We want to establish whether a delivery plan is valid and how close its cost is to the minimum. The experiments use synthetic or public data.
 
-2. What you'll learn to check
-  - The terms you'll need to describe our network (nodes, routes, tokens, windows)
-  - Four ways to make claims about plans checkable
-  - Why a chordal graph makes a hard problem easy, proved one step at a time
-  - How to prove when freight can and can't arrive, and when trucks should wait
-  - What the experiments found as network shape, size and density changed
-  - What to build into our system
-  Notes: The team doesn't need to know any graph theory. Take the proof one picture at a time, because that's usually the hardest part to follow.
+2. From network structure to valid plans
+  - The terms you'll need to describe a delivery network (nodes, routes, tokens, windows)
+  - Four practices for checking claims about delivery plans
+  - A step-by-step proof of how a chordal graph simplifies a difficult problem
+  - How to prove arrival bounds and determine when trucks should wait
+  - How network shape, size and density affected the experimental results
+  - What these findings imply for our system
+  Notes: The proof requires no prior knowledge of graph theory. Work through each picture in sequence so the team can follow how the argument develops.
 
 3. A delivery network is a graph
-  1. You have a depot where trucks wait (D), a hub (H) and customers A to E. These places are nodes.
-  2. Routes join nodes. Each has a travel time in minutes.
-  3. Each shipment has a volume, an origin, a destination and a window between release and deadline.
+  1. Start with a depot (D) where trucks wait, a hub (H) and customers A to E. These places are the nodes.
+  2. Routes connect the nodes, with travel time measured in minutes.
+  3. Each shipment has a volume, an origin, a destination and a delivery window defined by its release and deadline.
   4. Represent the truck as a token. It starts at the depot.
-  5. The truck drives to the origin and loads the 3 units.
-  6. At the hub it can hand the shipment off to another token.
-  7. The truck unloads at the destination before the deadline. A validator replays every one of these steps.
-  This is the kind of delivery network the claims describe.
-  Notes: Click through the steps. The idea comes from token passing networks. A truck is a token that moves, loads, splits, merges or hands off at nodes.
+  5. The truck travels to the shipment's origin, where it loads the 3 units.
+  6. When the truck reaches the hub, it can hand the shipment off to another token.
+  7. The truck unloads at the destination before the deadline. The validator replays every step to check the plan.
+  A delivery network provides the setting for these claims.
+  Notes: The model draws on token passing networks. A truck is represented by a token that moves, loads, splits, merges or hands off at nodes.
 
 4. Why less than truckload is hard
-  In full truckload, you have one load per truck. Which loads a truck can do in a row forms a partial order. A matching gives you the fewest trucks quickly and exactly.
-  In less than truckload, shipments share trucks according to volume. You're now routing with capacities and deadlines. That's NP-hard even on a tree (review 04).
-  We can't promise the cheapest plan quickly. We can check every plan and prove how far its cost could be from the cheapest.
-  Notes: NP-hard means no one knows a method that's always fast. So we need ways to check plans and bound their costs even without a perfect algorithm.
+  In full truckload, each truck carries one load at a time. The feasible sequences of loads define a partial order. Matching gives you the exact minimum truck count efficiently.
+  In less-than-truckload delivery, several shipments can share a truck if their volumes allow it. Routing with capacities and deadlines is NP-hard even on a tree (review 04).
+  We can't guarantee an efficient solution to the cost minimisation problem. We can check every plan and bound how far its cost is from the minimum.
+  Notes: No general method for an NP-hard problem is known that's always fast. We therefore need ways to check plans and bound their costs without relying on an exact solution.
 
 5. How you check a plan
-  1. The protocol joins the nodes with routes. Here it builds a tree backbone.
-  2. It gives you a certificate containing each node's parent in the tree.
-  3. The checker confirms one fewer route than nodes and one root. It checks that every parent route exists and every node reaches the root. It doesn't call the protocol's code.
-  4. A certificate counts as checked only if it passes.
-  5. The planner proposes the trucks and their steps. You can use greedy, local search or exact search.
-  6. The validator replays every step, checking capacity, deadlines, routes and hand-offs.
-  7. Add driving costs to the charge for each truck. For a valid plan, that gives you an upper bound on the cheapest plan.
-  8. Each lower bound comes from one part of the structure, such as overlapping windows, bridges, a Steiner tree or moats.
-  9. Combine the largest truck bound and the largest minutes bound to get the cost bound.
-  10. The gap is how far the plan cost is above the bound, in thousandths of the bound. A plan is never below its bound. A test checks that on every family.
-  Notes: Play each tab. On the left you have claims, and on the right you have checks. The check shares no code with the claim it checks. Point out the tree checker in the code panel. It's about twenty lines anyone can read. The planner can be as clever and as buggy as it likes. Nothing it says counts until something else checks it.
+  1. The protocol connects the nodes with routes, producing a tree backbone in this case.
+  2. The protocol provides a certificate specifying each node's parent in the tree.
+  3. The checker confirms that there is one root and one fewer route than nodes. It checks that every parent route exists and every node reaches the root. It doesn't call the protocol's code.
+  4. A certificate counts as checked only after passing the checker.
+  5. The planner proposes trucks and their scheduled steps. You can use a greedy algorithm, local search or exact search.
+  6. The validator replays every step to check capacity, deadlines, routes and hand-offs.
+  7. Add driving costs and the charge for each truck. If the plan is valid, its cost gives an upper bound on the minimum cost.
+  8. Derive each lower bound from a structural property, such as overlapping windows, bridges, a Steiner tree or moats.
+  9. Combine the largest truck bound and the largest driving-minutes bound to obtain the cost bound.
+  10. The gap measures the excess of plan cost over the lower bound in thousandths of the bound. A valid plan is never below its bound. A test checks this on every family.
+  Notes: Each tab pairs a claim on the left with its check on the right. The checker shares no code with the implementation responsible for the claim. The tree checker in the code panel is about twenty lines. Its independence means the planner can use complex algorithms and still be checked. Nothing the planner claims is accepted without independent verification.
 
 6. Upper bound, lower bound, gap
-  1. Once you have a valid plan, you have an upper bound. The cheapest plan can't cost more than that.
-  2. A lower bound proves that no plan can cost less.
-  3. The cheapest plan costs somewhere between the bounds. The gap tells you how much you could still save.
-  4. Using overlapping windows, bridges, a Steiner tree and moats raised the bound on trees from 568 to 862.
-  5. Across seven network families, the mean gap fell from about 1,300 to 656 thousandths of the bound.
-  Means for the tree family, from 50 instances of 12 nodes.
-  Notes: How good is the best plan you've found? A gap of 500 thousandths means it could cost at most half again as much as the cheapest plan. It could be much closer.
+  1. The cost of a valid plan gives you an upper bound. The cheapest plan can't cost more than that.
+  2. A lower bound establishes a cost below which no valid plan can fall.
+  3. The minimum cost lies between these bounds. The gap bounds the savings you could achieve.
+  4. Combining overlapping windows, bridges, a Steiner tree and moats raised the lower bound on trees from 568 to 862.
+  5. Across seven network families, the mean gap decreased from about 1,300 to 656 thousandths of the bound.
+  Means across 50 instances of 12 nodes from the tree family.
+  Notes: How close is your best plan to the cheapest possible plan? A gap of 500 thousandths means its cost is at most half again as large. The actual difference may be smaller.
 
 7. Four habits of rigour
-  - Give each claim a numbered theorem, its proof and the tests that check it. If a named test doesn't exist, a test fails.
-  - Make each claim carry a certificate that separate, simple code can check quickly.
-  - Break the behaviour on purpose and require the test to catch it. The tests caught all 92 planted defects.
-  - Work out expected values by hand, never from the program's output.
-  200 tests pass. The browser page, the experiments and the checks share one Rust core.
-  Notes: Each habit costs little on its own. Together they mean a wrong claim has to get past all four.
+  - Associate each claim with a numbered theorem, its proof and its tests. A test fails if a named test is missing.
+  - Provide a certificate for each claim so separate, straightforward code can check it efficiently.
+  - Introduce a defect deliberately and require the test to detect it. The tests detected all 113 planted defects.
+  - Derive the expected values by hand, never from the program's output.
+  213 tests pass. The browser page, experiments and checks use the same Rust core.
+  Notes: Each practice requires relatively little effort. Together, the four practices make it harder for an incorrect claim to pass the checks.
 
-8. What the theorems prove and how they're checked
+8. Theorems and their verification
   Theorem | Claim | Checked by
-  1-6 | No valid plan costs less than the lower bounds | Tight by hand on a line, cycle and star. Checked on every family.
+  1-6 | No valid plan costs less than the lower bounds | Tight on hand-worked line, cycle and star cases. Checked on every family.
   7 | A valid plan's cost is an upper bound | The validator replays every step and shares no planner code
   8-9 | Local search never loses to insertion. Exact search is cheapest among direct plans. | Tests compare all three on every family
-  10-13 | Chordal graphs have elimination orderings you can find quickly and use to get the largest clique | Certificate checker and a strip of triangles worked by hand
+  10-13 | On a chordal graph you can find an elimination ordering efficiently and use it to find the largest clique. | Certificate checker and a strip of triangles worked by hand
   14 | One sweep finds the most time windows open at once | A sweep test with touching windows
-  15-17 | Each protocol's network has the structure it promises | Certificates checked on every seed and broken by planted defects
-  18-19 | No plan beats the shortest drive. A plan with safe hand-offs stays on time under any delay up to a cap. | A worked example, and every delayed replay of plans with a promise
+  15-17 | Each protocol's network has the structure it promises | Certificates checked on every seed. Planted defects test the checks.
+  18-19 | No plan beats the shortest drive. A plan on time at the slowest, with safe hand-offs, stays on time under any delay up to the cap. | A worked example, and every delayed replay of plans with a promise
   20-21 | One sweep gives the fewest exchange minutes. Hand-offs planned at the slowest drives are safe. | Hand-worked windows, brute force, and delayed replays
-  Notes: This table summarises THEORY.md. Every row names the tests for its theorem. You can find those tests in the repository.
+  Notes: Every row summarises a theorem in THEORY.md and identifies its corresponding tests. Those tests are available in the repository.
 
 9. How many groups do you have to check?
-  A clique is a group of places that are all joined to each other. In general, finding the largest is hard. You may have to try every subset.
-  30 places means over a billion subsets. On a chordal graph you need 30 looks.
-  The next eight slides work through the proof one picture at a time. You can use the same pattern for most structure proofs.
-  Notes: 2 to the 30 is 1,073,741,824. The claim is that one property of the graph lets you do this in a single pass.
+  A clique is a group of places that are all joined to each other. Finding the largest clique in a general graph is difficult. You may have to examine every subset.
+  30 places give you over a billion subsets. On a chordal graph, you need to examine 30 places.
+  The next eight slides develop the proof in sequence. The same approach applies to most structure proofs.
+  Notes: 2 to the 30 is 1,073,741,824. A structural property of the graph lets you replace that search with a single pass.
 
 10. What chordal means
-  1. Join four places in a ring (A, B, D, C).
-  2. Walk from A to B to D to C and back. You've walked a cycle of four places.
-  3. There's no route across the ring. If a cycle of four or more has no shortcut, the graph isn't chordal.
-  4. Add a route from B to C. A shortcut across a cycle is called a chord.
-  5. Now every cycle of four or more has a chord. The graph is chordal, made up of triangles.
-  Notes: Chordal describes a property of every cycle. Grids aren't chordal. Trees, hub stars and our regions protocol are.
+  1. Start with four places joined in a ring (A, B, D, C).
+  2. Follow the routes from A to B to D to C and back to A. You've traced a cycle of four places.
+  3. No route crosses the ring. A graph isn't chordal if it contains a cycle of four or more places without a shortcut.
+  4. Add the route from B to C. A route that connects nonconsecutive places on a cycle is called a chord.
+  5. Now every cycle of four or more has a chord. The resulting graph is chordal and consists of triangles.
+  Notes: Chordality is a property defined by every cycle in a graph. Grids aren't chordal, whereas trees, hub stars and our regions protocol are.
 
-11. Simplicial: all your neighbours know each other
-  1. Take a strip of four triangles with six places and nine routes. It's chordal.
+11. Simplicial places have mutually joined neighbours
+  1. Consider a chordal graph consisting of a strip of four triangles, with six places and nine routes.
   2. Look at A. Its neighbours are B and C.
-  3. B and C are joined, so all of A's neighbours know each other. A is simplicial.
+  3. B and C are joined, so A's neighbours are mutually joined. A is simplicial.
   4. Look at C. Its neighbours are A, B, D and E.
   5. A and D aren't joined, so C isn't simplicial.
-  6. F is simplicial too because its neighbours D and E are joined.
-  Notes: Simplicial is a local property. You can check it by looking at one place and its neighbours.
+  6. F's neighbours D and E are joined as well, so F is simplicial.
+  Notes: You can check whether a place is simplicial from its local neighbourhood.
 
 12. Dirac's lemma: there's always a simplicial place
   1. Take two places, a and b, that aren't joined.
-  2. Remove a smallest set S of places that cuts a off from b. The claim is that everything in S is joined to everything else in S.
+  2. Remove a smallest set S of places that separates a from b. The claim is that all places in S are mutually joined.
   3. Suppose x and y in S aren't joined.
-  4. S is smallest, so x and y both have neighbours on a's side. Take the shortest path from x to y through a's side.
-  5. Do the same through b's side.
-  6. The paths give you a cycle of at least four places. A shortcut would jump between the sides or shorten a shortest path. Neither can happen, so the cycle breaks chordality.
-  7. So x and y are joined, and every smallest separator is a clique. Repeat the argument on each side (induction) to find a simplicial place on each side.
-  Theorem 10 (Dirac 1961). In a proof by contradiction, you assume the opposite and follow it until you get something impossible.
-  Notes: The move here is to suppose the claim is false. Assume x and y aren't joined. This gives you a cycle with no chord, which a chordal graph can't have. So the assumption was wrong.
+  4. Because S is smallest, x and y both have neighbours on a's side. Choose the shortest path between x and y through that side.
+  5. Choose the corresponding shortest path through b's side.
+  6. Together, the paths form a cycle of at least four places. A chord would connect the separated sides or shorten one of the shortest paths. Neither is possible, contradicting chordality.
+  7. Therefore x and y are joined, and every smallest separator is a clique. Apply the argument inductively to find a simplicial place on each side.
+  Theorem 10 (Dirac 1961). To prove a claim by contradiction, assume its opposite and derive an impossibility.
+  Notes: Suppose x and y aren't joined. From that assumption, you can derive a cycle without a chord, contradicting the definition of a chordal graph. The assumption must therefore be false.
 
 13. Peel one place at a time
-  1. A is simplicial. Peel it off first.
-  2. Write A down as number 1. The graph stays chordal because removing a place can't add a cycle without a chord.
-  3. B is now simplicial (C and D are joined). Number 2.
+  1. A is simplicial, so remove it first.
+  2. Assign A number 1. The remaining graph is chordal because removing a place can't introduce a cycle without a chord.
+  3. B is now simplicial because C and D are joined. Assign it number 2.
   4. C: number 3.
   5. D: number 4.
   6. E: number 5.
   7. F: number 6.
-  8. A, B, C, D, E, F is a perfect elimination ordering. For each place, all its later neighbours are joined to each other.
-  Theorem 11. A graph has such an elimination ordering exactly when it's chordal.
-  Notes: Dirac's lemma gives you a simplicial place. Remove it and the graph stays chordal, so you can keep peeling. The order you peel them in is the certificate.
+  8. A, B, C, D, E, F is a perfect elimination ordering. The later neighbours of each place are mutually joined.
+  Theorem 11. A graph is chordal exactly when it admits this kind of elimination ordering.
+  Notes: Dirac's lemma guarantees a simplicial place. The graph remains chordal after its removal, so you can repeat the procedure. The resulting elimination ordering serves as the certificate.
 
 14. How the ordering proves chordality
   1. Number the places in the elimination order.
   2. Pick any cycle of four or more. Here it's A, B, D, C.
-  3. A comes first in the ordering. Its two neighbours on the cycle, B and C, come later.
-  4. The ordering says later neighbours are all joined. So the route from B to C is a chord.
-  5. That works for every cycle of four or more, so the graph is chordal. To check an ordering you look at each place and its later neighbours once.
-  Notes: Anyone can check the ordering quickly without trusting the person who found it. That's what makes it a certificate, and certify.rs does the check.
+  3. A appears first in the ordering, so its two neighbours on the cycle, B and C, appear later.
+  4. The elimination ordering requires the later neighbours of A to be joined. Therefore the route from B to C is a chord.
+  5. The argument holds for every cycle of four or more, so the graph is chordal. To verify an ordering, examine each place and its later neighbours once.
+  Notes: You can verify the ordering efficiently and independently of the algorithm that produced it. That's why it serves as a certificate. The checker is in certify.rs.
 
 15. Finding the order fast
-  1. In maximum cardinality search, every place counts how many of its neighbours you've visited. All counts start at 0.
-  2. Visit A first (ties go to the earliest letter). B and C now each count 1.
-  3. Visit B because it's tied with C and comes first. C counts 2 and D counts 1.
-  4. C has the highest count, so visit it. D counts 2 and E counts 1.
-  5. Visit D. E counts 2 and F counts 1.
-  6. Visit E. F counts 2.
+  1. In maximum cardinality search, every place maintains a count of its visited neighbours. Initialise the counts at 0.
+  2. Visit A first, breaking ties alphabetically. The counts for B and C increase to 1.
+  3. B and C are tied, so visit B because it comes first alphabetically. C's count increases to 2 and D's to 1.
+  4. Visit C next because its count is highest. D's count increases to 2 and E's to 1.
+  5. Visit D. E's count increases to 2 and F's to 1.
+  6. Visit E. F's count increases to 2.
   7. Visit F. Every place is visited.
-  8. Reverse the visits to get F, E, D, C, B, A. That's a perfect elimination ordering (Theorem 12). If the graph isn't chordal, the check fails and points to a cycle with no chord.
+  8. Reverse the visit order to obtain F, E, D, C, B, A, a perfect elimination ordering (Theorem 12). If the graph isn't chordal, the check fails and identifies a cycle without a chord.
   A test in the core checks this exact order on this strip (row 42).
-  Notes: Tarjan and Yannakakis, 1984. The time it takes is proportional to the size of the network, so it works fine for thousands of places.
+  Notes: Tarjan and Yannakakis, 1984. The running time is proportional to network size, making the method practical for thousands of places.
 
 16. Find the largest clique in one pass
   1. Use the order F, E, D, C, B, A. For each place, count its neighbours that come later.
-  2. F has 2 later neighbours, D and E. Together with F they form a clique of 3.
+  2. F has 2 later neighbours, D and E. Those neighbours and F form a clique of 3.
   3. E: C and D, 2. D: B and C, 2. C: A and B, 2. B: A, 1. A: none.
-  4. Add one to the biggest count and you get the largest clique size, 3. The treewidth is one less than the clique size, 2.
-  5. You look six times instead of checking up to 64 subsets. With 30 places, you look 30 times instead of checking over a billion subsets.
+  4. The largest clique has size 3, one more than the highest count. The treewidth is one less than that clique size, 2.
+  5. You examine six places instead of up to 64 subsets. With 30 places, you examine 30 rather than over a billion subsets.
   Theorem 13 (Gavril 1972). The same order also colours the graph with as few colours as possible.
-  Notes: On a chordal graph, you can find an elimination ordering and use it to find the largest clique. You go from exponential to polynomial work by replacing a search over subsets with a single pass.
+  Notes: For a chordal graph, an elimination ordering lets you find the largest clique without searching subsets. A single pass reduces the work from exponential to polynomial.
 
 17. How shipment windows form cliques
-  1. A shipment has a window from release to deadline. Draw each window as a bar on a clock.
-  2. If two shipment windows overlap, those shipments conflict. That's an interval graph, and every interval graph is chordal (Theorem 14).
-  3. Sweep a line from left to right and count the open windows. There is 1 open.
+  1. Represent each shipment's release-to-deadline window as a bar on a clock.
+  2. Two shipments conflict when their windows overlap. These relationships define an interval graph, and every interval graph is chordal (Theorem 14).
+  3. Sweep from left to right, counting the windows that are open. Here 1 is open.
   4. 2 open.
   5. 3 open. S1, S2 and S3 overlap here.
-  6. Still 3 open because S1 closed and S4 opened.
+  6. The count remains 3 because S1 has closed and S4 has opened.
   7. 3 again, then 2 near the end.
-  8. The largest clique is the most windows open at once, 3. You found it in one sweep. The load bound sweeps a shorter stretch for each shipment. It runs from the latest possible pickup to the earliest possible delivery, when the shipment has to be on a truck. The most volume aboard at once, divided by a truck's capacity, is a lower bound on trucks.
-  Notes: The playground's load bound comes from the same kind of sweep. It gives the planner a number. You need at least this many trucks, whatever the plan.
+  8. The maximum number of simultaneous open windows is 3, giving the largest clique in one sweep. The load bound uses a shorter interval for each shipment. It extends from the latest possible pickup to the earliest possible delivery, when the shipment must be aboard a truck. Divide the greatest simultaneous volume aboard by truck capacity to obtain a lower bound on trucks.
+  Notes: The playground's load bound uses a related sweep. It gives a lower bound on the trucks any plan needs.
 
 18. How to build a structure proof
-  - Find a local property the structure guarantees. Look for a simplicial place, a leaf in a tree or a spoke in a hub star.
+  - Identify a local property guaranteed by the structure. Examples are a simplicial place, a leaf in a tree or a spoke in a hub star.
   - Show that removing that place preserves the structural property.
-  - Use the removal order as a certificate anyone can check.
-  - Use that order to answer hard questions in one pass.
+  - Use the resulting removal order as an independently checkable certificate.
+  - Use the ordering to answer difficult questions in one pass.
   The same recipe works for trees, bounded treewidth and every protocol here.
-  Notes: If the team remembers one thing from the proof, make it this recipe. It gives you a way to read and write structure proofs.
+  Notes: The same sequence of steps provides a way to develop and evaluate structure proofs.
 
 19. Why small treewidth helps
-  1. Group nearby places into regions, each a clique. These are clique-tree regions.
-  2. Join the regions in a tree by single routes. Every cycle stays within one region, so the network is chordal (Theorem 17).
+  1. Partition nearby places into regions, each forming a clique. This produces clique-tree regions.
+  2. Connect the regions in a tree using single routes. Every cycle lies within a region, making the network chordal (Theorem 17).
   3. The treewidth is smaller than the region size. Here it's 3.
-  4. In dynamic programming, each region solves its part for each way freight can cross its one link. It passes a short table up the tree.
-  5. The hard part grows with the region size. A bigger network adds more regions, each solved the same way. That's how bounded treewidth turns many exponential problems into polynomial ones.
-  6. Routing with capacities and deadlines stays NP-hard even on trees. We can use the structure to get exact bounds and certificates.
-  Notes: The full routing problem is still hard. The structure lets you solve parts of it exactly and check claims about them.
+  4. With dynamic programming, each region solves its subproblem for each way freight can cross its one link. It then passes a short table up the tree.
+  5. The difficult part grows with region size. Enlarging the network adds regions that can be solved using the same procedure. Bounded treewidth therefore makes many exponential problems polynomial.
+  6. Routing with capacities and deadlines remains NP-hard even on trees. We can still use network structure to derive exact bounds and certificates.
+  Notes: The full routing problem remains difficult. Network structure lets you solve parts of it exactly and independently verify the resulting claims.
 
 20. Two promises about when freight arrives
-  1. Your customer asks when the freight will arrive. You can answer with two promises, and each one needs its own proof.
-  2. Never before is a lower bound. It's true of every plan, so no plan can beat it, however clever.
-  3. Never after is an upper bound for one plan. It holds however late each drive runs, up to a cap you choose. Here the cap is 30%.
-  4. If the never-after minute comes before the deadline, you've proved the plan is on time without trying a single delay.
-  Notes: These are the cost bounds from earlier, turned to time. The next three slides prove each one on the same small example, and the core's tests check every number in it.
+  1. When a customer asks when freight will arrive, you can give two types of assurance. Each requires its own proof.
+  2. Never before gives a lower bound on arrival time for every plan. No planner can deliver earlier.
+  3. Never after gives an upper bound on arrival time for a particular plan. It covers delays on each drive up to a chosen cap, here 30%.
+  4. If the never-after minute precedes the deadline, you've proved on-time delivery without sampling delays.
+  Notes: The cost bounds from earlier have a counterpart in arrival time. The next three slides use the same example, with tests in the core checking every number.
 
 21. Never before: follow the freight
-  1. One shipment goes from A to B. Trucks start at the depot, and the hub is where they can hand off.
-  2. It's released at 8:00, so nothing can load it earlier.
-  3. A truck has to reach A first. The nearest depot is 20 minutes away, so the earliest it can be loaded is 8:20.
-  4. Now follow the freight, not the trucks. It's always on a truck, or passing between two trucks at one place in one minute. So it travels one path from A to B.
-  5. No path from A to B takes less than 60 plus 50 minutes. Delays only make drives longer.
-  6. So it never arrives before 10:10, whatever the plan, the hand-offs or the delays. A truck sent straight there arrives at 10:10, so you can't promise a later minute without looking at the plan.
-  Notes: Here the freight is the token. Picturing the trucks as tokens is how you check a plan. Picturing the freight as the token is how you prove when it can't arrive. Theorem 18 in THEORY.md has the full proof.
+  1. A shipment travels from A to B. Trucks start at the depot and can hand off freight at the hub.
+  2. The shipment is released at 8:00, so nothing can load it before then.
+  3. A truck must first reach A. The nearest depot is 20 minutes away, making 8:20 the earliest possible loading time.
+  4. Follow the freight through the network. It's always aboard a truck or changing trucks at the same place and minute. Its journey therefore follows one path from A to B.
+  5. The shortest path from A to B takes 60 plus 50 minutes. Delays only increase driving time.
+  6. The shipment therefore never arrives before 10:10, regardless of the plan, hand-offs or delays. A direct truck arrives at 10:10. You need information about the plan to establish a later bound.
+  Notes: Treating trucks as tokens lets you verify a plan. For a lower bound on arrival time, treat the freight itself as the token. Theorem 18 in THEORY.md gives the full proof.
 
 22. Never after: replay the plan at its slowest
-  1. A plan keeps its own clock. Truck 1 picks up at A and hands off at the hub, and truck 2 takes the freight on to B.
-  2. A truck's next minute is its last one plus a drive, or the later of two minutes when it waits. Neither gets earlier when a drive gets longer.
-  3. So make every road 30% slower and replay the plan. No step happens later than it does in this replay.
-  4. It's delivered at 10:10 with no delays, and at 10:49 at the slowest, before the 11:00 deadline. That looks like a promise, but it isn't one yet.
-  Notes: That's the whole argument for one truck. Adding a drive and taking the later of two minutes are the only steps, and both only go up when what goes in goes up.
+  1. Each truck has its own clock. Truck 1 collects the shipment at A and hands it off at the hub. Truck 2 delivers it to B.
+  2. After a drive, add its duration to the truck's previous minute. A wait takes the later of two minutes. Neither operation produces an earlier time when a drive takes longer.
+  3. Increase every road's drive time by 30% and replay the plan. No step can occur later than its time in this replay.
+  4. Delivery occurs at 10:10 without delays and at 10:49 with the slowest drives, before the 11:00 deadline. There's still one condition to check before making a promise.
+  Notes: For one truck, the only clock operations are addition of drive time and taking the later of two minutes. Both only increase or stay unchanged when their inputs increase.
 
-23. The catch: a hand-off needs both trucks
-  1. Truck 1 reaches the hub between 9:20 and 9:44. Truck 2 gets there between 9:20 and 9:44 too, and drives on at once.
-  2. The slowest replay slows both trucks. They both reach the hub at 9:44 and meet, so the replay passes.
-  3. Real delays don't line up. If truck 1 is late and truck 2 isn't, truck 2 leaves at 9:20 and the freight is stuck at the hub.
-  4. A hand-off is safe when the receiving truck is there by the giving truck's earliest arrival and still there at its latest.
-  5. Have both trucks wait at the hub until 9:44. Now every mix of delays still meets, and the plan promises delivery between 10:34 and 10:49.
-  Notes: This is Theorem 19. Check every hand-off's window, then replay at the slowest. The promise costs 24 minutes when nothing runs late, since the plan now delivers at 10:34, not 10:10. It's the same fix as the hub plan with slack.
+23. When a hand-off is safe
+  1. Truck 1 arrives at the hub between 9:20 and 9:44. Truck 2 also arrives between 9:20 and 9:44, then departs immediately.
+  2. When both trucks travel at the slowest, they reach the hub together at 9:44. The replay therefore passes.
+  3. Delays needn't coincide. If truck 1 is late and truck 2 is on time, truck 2 leaves at 9:20. The freight remains at the hub.
+  4. A safe hand-off requires the receiving truck to be present by the giving truck's earliest arrival and remain until its latest arrival.
+  5. Schedule both trucks to wait at the hub until 9:44. They meet under every mix of delays, and the plan promises delivery between 10:34 and 10:49.
+  Notes: Theorem 19 requires checking every hand-off window before replaying at the slowest. The promise costs 24 minutes when nothing runs late. Delivery occurs at 10:34 instead of 10:10. This is the adjustment used in the hub plan with slack.
 
 24. Every plan with a promise was on time
-  148 of 2,100 plans had a never-after promise, and every one was on time in all 5,920 of their delayed replays.
-  - 42 more plans were on time in all 40 random replays, but each one is late when every road is at its slowest. Sampling missed it.
-  - Plain hub plans had 1,702 unsafe hand-offs out of 1,842. The hub plan with slack had none out of 1,086.
-  - Of the 1,952 plans with no promise, 1,932 have a shipment that's late at the slowest.
-  Notes: These are the 350 instances from the delay runs, under six algorithms, with every drive up to 30% longer. A promise is a proof, and 40 clean replays are only a sample.
+  Of 2,100 plans, 148 had a never-after promise. Every one met its deadlines in all 5,920 delayed replays.
+  - Another 42 plans passed all 40 random replays. Each was late when every road was at its slowest, a case the samples missed.
+  - The plain hub plans had 1,702 unsafe hand-offs out of 1,842. The hub plan with slack had none out of 1,086.
+  - Of the 1,952 plans without a promise, 1,932 had a shipment arrive late at the slowest.
+  Notes: The delay experiments used 350 instances and six algorithms, with every drive up to 30% longer. The promise is a proof. Passing 40 replays is only sample evidence.
 
 25. When should trucks wait at the hub?
-  1. Each truck leaving the hub has a window. It opens when its freight has arrived with every road at its slowest. It closes at the last minute its deliveries still make their deadlines at the slowest.
-  2. Take the window that closes first. Every truck whose window is open at that minute can leave together.
-  3. Repeat on the trucks left over. Each group leaves when its last window opens, and that minute is inside every window in the group. Here five trucks need three exchange minutes.
-  4. A, C and E never overlap, so no plan could use fewer than three. Windows that overlap make an interval graph, which is chordal, so one sweep finds the fewest.
-  Notes: A forward pass gives each window's start and a backward pass gives its end. Both trucks of every hand-off stay until the exchange minute, so the hand-off is safe for any delay up to the cap (Theorem 21). The core checks every minute in this picture against data/deck/waves.json.
+  1. Each truck leaving the hub has a departure window. It opens when its freight arrives with every road at its slowest. It closes at the last minute that still meets its delivery deadlines at the slowest.
+  2. Find the window that closes first. Every truck whose window includes that minute can depart as a group.
+  3. Repeat with the remaining trucks. Each group departs when its last window opens, a minute within every window in that group. Here five trucks need three exchange minutes.
+  4. A, C and E never overlap, so three exchange minutes are necessary. Overlapping windows form an interval graph, which is chordal. One sweep finds the minimum.
+  Notes: A forward pass establishes each window's start, and a backward pass establishes its end. Both trucks in every hand-off wait until the exchange minute. This makes the hand-off safe for delays up to the cap (Theorem 21). The core checks every minute shown against data/deck/waves.json.
 
 26. Shipments each plan can promise
-  Setup | Most any plan could promise | Hub | Hub with slack | Banked hub | Insertion at the slowest
+  Setup | Upper bound on promises | Hub | Hub with slack | Banked hub | Insertion at the slowest
   12 places, 2,800 shipments, roads up to 30% slower | 2,458 | 0 | 1,918 | 2,458 | 2,458
   Roads up to 10% slower | 2,776 | 0 | 2,562 | 2,776 | 2,776
   Roads up to 50% slower | 2,013 | 0 | 1,308 | 2,013 | 2,013
   Half the deadline slack | 1,877 | 17 | 1,481 | 1,877 | 1,877
   24 places, 4,480 shipments | 3,853 | 0 | 2,458 | 3,853 | 3,853
   24 places, 2,240 shipments, 1 truck a depot | 1,926 | 328 | 328 | 614 | 695
-  Notes: The first column counts shipments a lone truck could still deliver on time with every road at its slowest, so no plan can promise more. Insertion at the slowest is a control: greedy insertion planned with every road slower, and no hub.
+  Notes: The first column counts shipments a lone truck can deliver on time with every road at its slowest. No plan can promise more. The control uses greedy insertion with every road slowed and no hub.
 
-27. The slow drives made the promises, not the hub
-  The banked hub promised every shipment any plan could, in every run with plenty of trucks. So did insertion planned at the slowest, for 22% to 50% less.
-  - Grouping trucks into exchange minutes cut them by 10% to 25%, for about 4% more time waiting at the hub.
-  - With one truck a depot, the banked hub promised 614 shipments and insertion at the slowest 695, because a hub shipment needs two trucks.
-  - The plain hub promised almost nothing. One late inbound truck can miss its outbound truck, and then the plan promises nothing at all.
-  Notes: Read this as: the banking is worth having when the hub is worth having. In this simulation trucks are plentiful and the hub costs nothing to run, so direct trucks win on cost. The next slide is about exactly that.
+27. Slow-drive planning explains the hub's promises
+  With plentiful trucks, the banked hub promised every shipment any plan could promise in every run. Insertion at the slowest matched it for 22% to 50% less cost.
+  - Grouping departures reduced the number of exchange minutes by 10% to 25%, with about 4% more time spent waiting at the hub.
+  - With one truck per depot, the banked hub promised 614 shipments and insertion at the slowest promised 695. A hub shipment requires two trucks.
+  - The plain hub promised almost nothing. If an inbound truck arrives after its outbound truck leaves, the plan promises nothing at all.
+  Notes: Banking is worthwhile when using a hub is worthwhile. Trucks are plentiful and the hub costs nothing to run in this simulation. Under these conditions, direct delivery has lower cost.
 
 28. Four ways to build the network
-  1. A tree backbone is the shortest network that reaches every place. Every route is a bridge, so the bounds count every crossing exactly.
-  2. For a hub star, choose about the square root of the number of places as hubs. Join the hubs and connect every other place to its nearest hub. Any two places are at most three routes and two hand-offs apart.
-  3. Divide the places into small regions, each a clique, and join the regions in a tree. You get a chordal graph with small treewidth.
-  4. Join each place to its nearest few neighbours. Nearest roads is the baseline, with no promised structure.
-  5. Each protocol produces a certificate of its structure. Separate code checks it on every run.
-  Notes: When you choose a network construction protocol, you're trading off road minutes, path length and what you can prove about the network.
+  1. A tree backbone is the shortest network connecting every place. Every route is a bridge, allowing the bounds to count every crossing exactly.
+  2. For a hub star, choose about the square root of the number of places as hubs. Connect the hubs and join every other place to its nearest hub. Any two places are separated by at most three routes and two hand-offs.
+  3. Partition the places into small regions, each a clique, then connect the regions in a tree. The resulting graph is chordal with small treewidth.
+  4. Connect each place to its nearest few neighbours. The nearest roads protocol provides a baseline with no promised structure.
+  5. Each protocol produces a certificate for its structural claim, which separate code checks on every run.
+  Notes: Choosing a network construction protocol involves trade-offs among road minutes, path length and the properties you can prove.
 
-29. What each network shape costs and lets you prove
+29. Network costs, service and quality bounds
   Protocol | Road minutes | Path stretch | Best plan | Lower bound | Gap | All on time | Treewidth
   Tree backbone | 165 | 1.38 | 1050 | 738 | 482 | 37 of 50 | 1
   Hub star | 328 | 1.58 | 1150 | 769 | 668 | 31 of 50 | 2
   Clique-tree regions | 501 | 1.55 | 1064 | 668 | 761 | 30 of 50 | 3
   Nearest roads | 460 | 1.12 | 876 | 509 | 785 | 48 of 50 | 4
-  Notes: Look at the tree row. It uses the least road and has the tightest bound. But longer paths mean it misses a deadline on 13 of 50 instances. Nearest roads serves almost everything, with the loosest bound.
+  Notes: The tree has the fewest road minutes and the tightest bound. Its longer paths, however, lead to missed deadlines on 13 of 50 instances. Nearest roads serves almost everything and has the loosest bound.
 
-30. Network shape trades cost against service and proof
-  - The tree uses the least road and is the easiest to prove (gap 482). But it's all on time on 37 of 50 days, against 48 for nearest roads.
-  - With nearest roads, 48 of 50 days finish on time. Its bound is the loosest (gap 785).
-  - No shape wins all three. Choose the shape for what you need to guarantee.
-  Notes: Decide what you need to guarantee about cost, hand-offs and service. That should determine which network shape you choose.
+30. Network shape affects cost, service and bounds
+  - The tree has the fewest road minutes and tightest bound (gap 482). It meets all deadlines on 37 of 50 days, compared with 48 for nearest roads.
+  - Nearest roads meets all deadlines on 48 of 50 days, but has the loosest bound (gap 785).
+  - No network shape leads across all three measures. Choose the shape that meets the guarantees you need.
+  Notes: The choice of network should follow from what you need to guarantee about cost, hand-offs and service.
 
 31. How many shipments go unserved as the network grows?
   Places | Tree backbone | Hub star | Clique-tree regions | Nearest roads | Road minutes: tree / hubs / roads
@@ -267,9 +267,9 @@ Proving delivery plans right
   100 | 14.7 | 3.4 | 26.3 | 5.6 | 453 / 2,850 / 1,106
   200 | 32.8 | 7.4 | 58.6 | 16.4 | 613 / 5,556 / 1,462
   400 | 80.8 | 10.6 | 123.3 | 22.0 | 819 / 10,588 / 1,924
-  Notes: As the network grows, the hub star serves the most shipments. But its hub mesh grows with the square of the number of hubs. Paths in trees and regions get so long that you can't meet deadlines.
+  Notes: As network size increases, the hub star serves the most shipments. Its hub mesh, however, grows with the square of the number of hubs. Longer paths in trees and regions prevent some shipments from meeting their deadlines.
 
-32. Past about eight neighbours, more road buys almost nothing
+32. Beyond about eight neighbours, extra roads buy almost nothing
   Neighbours each | Routes | Road minutes | Unserved | All on time | Best plan | Treewidth
   1 | 99 | 447 | 12.0 | 0 of 10 | 5634 | 1
   3 | 188 | 1,074 | 4.8 | 2 of 10 | 5248 | 5
@@ -277,61 +277,77 @@ Proving delivery plans right
   8 | 476 | 4,369 | 0 | 10 of 10 | 4198 | 14
   21 | 1,238 | 19,303 | 0 | 10 of 10 | 4073 | 35
   99 (all) | 4,950 | 193,643 | 0 | 10 of 10 | 4127 | 99
-  Notes: Going from 3 to 5 neighbours cuts unserved shipments from 4.8 to 0.2 a run. At 8, all 10 runs are on time. Past 8, the best plan gets at most 3% cheaper while road minutes explode. Treewidth climbs too, so structure-based methods stop helping.
+  Notes: Increasing from 3 to 5 neighbours reduces unserved shipments from 4.8 to 0.2 per run. At 8 neighbours, all 10 runs meet their deadlines. Beyond 8, the best plan costs at most 3% less while road minutes increase sharply. Treewidth also rises, reducing the usefulness of structure-based methods.
 
-33. At 100 places and up, we can't yet certify plan quality
-  The gap between the best valid plan and the lower bound grows with the network. It's under 0.8 times the bound at 12 places. It's about 1.4 to 1.8 at 50 and about 2.4 to 3 at 100.
-  No valid plan fell below its bound (272 valid plans checked). The bounds are sound, but they're loose at scale. Exact search can't finish there.
-  Certainty runs out as the network grows. The next step is to get bounds that split the network by region.
-  Notes: On a large network, we can say whether a plan is valid. We can't yet say how close it is to the cheapest plan. That's where the next research belongs.
+33. At 100 places and up, plan quality bounds are loose
+  The gap between the best valid plan and the lower bound increases with network size. At 12 places, it's under 0.8 times the bound. At 50 it's about 1.4 to 1.8, and at 100 it's about 2.4 to 3.
+  None of the 272 valid plans checked cost less than its bound. The bounds are sound but become loose as networks grow, and exact search can't finish at this scale.
+  The bounds become less informative on larger networks. The next step is to derive bounds that decompose the network by region.
+  Notes: On large networks, we can verify that a plan is valid. The available bounds aren't tight enough to establish how close it is to the cheapest plan. Improving those bounds is the next research problem.
 
 34. Estimating a network from public data
-  1. Plot 189 metro and micro areas in seven Southeast states and size them by population (Census 2023).
-  2. Find the areas with the most large warehouses (250 or more employees, County Business Patterns 2022). The likely hubs are Atlanta, Memphis, Charlotte, Nashville, Miami, Lakeland, Jacksonville and Orlando.
-  3. Draw a line from each area to its nearest likely hub. This represents the last mile.
-  4. Along the Gulf coast and in the mountains, 22 areas are more than four hours from any likely hub. That's where smaller carriers or partner terminals would finish deliveries.
-  Estimate drive times from straight-line miles times 1.2 at 55 miles an hour. These aren't road distances.
-  Notes: You can sketch where hubs are likely to be using only public data. Look at where people live and where warehouses cluster. There's no company data here.
+  1. Plot 189 metro and micro areas across seven Southeast states, scaling them by population (Census 2023).
+  2. Identify concentrations of large warehouses (250 or more employees, County Business Patterns 2022). The likely hubs are Atlanta, Memphis, Charlotte, Nashville, Miami, Lakeland, Jacksonville and Orlando.
+  3. Connect each area to its nearest likely hub to represent the last mile.
+  4. Along the Gulf coast and in the mountains, 22 areas lie more than four hours from any likely hub. Smaller carriers or partner terminals would serve these areas.
+  Estimate drive times at 55 miles an hour using straight-line miles multiplied by 1.2. These estimates don't use road distances.
+  Notes: Using only public data, you can estimate likely hub locations from population and concentrations of warehouses. The estimates use no company data.
 
 35. How far people are from a likely hub
   Region | Likely hubs | Within 1 hour | 2 hours | 4 hours | 8 hours
   Southeast (189 areas) | 8 | 40% | 65% | 92% | 100%
   Contiguous states (917 areas) | 12 | 28% | 35% | 57% | 82%
-  Notes: Nationally, these are the top 12 areas by large warehouses. Riverside-San Bernardino, Dallas-Fort Worth, Atlanta, Chicago, New York, Los Angeles, Philadelphia, Memphis, Columbus, Indianapolis, Phoenix and Houston.
+  Notes: The top 12 areas nationally by large warehouses are Riverside-San Bernardino, Dallas-Fort Worth, Atlanta, Chicago, New York, Los Angeles and Philadelphia. Memphis, Columbus, Indianapolis, Phoenix and Houston complete the list.
 
 36. Where is the last mile too long?
-  On the estimated Southeast network, a hub star on the likely hubs left 1.3 of 40 shipments unserved a day. The tree backbone left 16.8 unserved, and nearest roads left 0.2.
-  Gulfport-Biloxi (414 minutes) and Mobile (388) are the farthest areas from any likely hub. These are natural places for a smaller terminal or partner carrier.
-  Notes: You can make this last-mile table cheaply. It shows where the network is thin before you even start working with company data.
+  On the estimated Southeast network, the hub star left an average of 1.3 of 40 shipments unserved per day. The tree backbone left 16.8 unserved, compared with 0.2 for nearest roads.
+  Gulfport-Biloxi (414 minutes) and Mobile (388) are the farthest areas from any likely hub. Both are places to consider for a smaller terminal or partner carrier.
+  Notes: You can construct a last-mile table at little cost. It identifies gaps in estimated network coverage before you start using company data.
 
-37. Which findings could come from the setup
-  - Trucks are plentiful. Each depot has two a shipment, so direct plans never run short. With one truck a depot, the ranking changed.
-  - Cost is driving minutes plus 200 a truck. Waiting, handling at the hub and the drive home cost nothing.
-  - There's one hub, the place with the most roads. The hub plans send every shipment through it if it fits in time, even when a direct truck would be cheaper.
-  - No truck decides anything while driving. A missed hand-off fails the replay, where a real driver would wait, so sampled on-time rates for hub plans look worse than they'd be.
-  - Sampled delays are independent from road to road. The never-after promise covers every mix, including every road slow at once.
-  - Every deadline leaves 10 to 120 minutes over a lone truck's earliest delivery. Halving or tripling that changed the counts but not which plan promised most.
-  Notes: The appendix slides give each rule and the file it lives in. The fleet and slack runs test the first and last items. The others haven't been tested: a handling charge at the hub, or a driver who waits for a late truck, could change the hub results.
+37. A promise with a chance
+  When an accident can stop a truck or destroy its load, a plan can still promise a time with a chance. It's the product of no accident on each drive the shipment depends on.
+  - In the worked example the shipment depends on four drives, of 20, 60, 80 and 50 minutes. At a made-up 100 in a million a minute, that leaves 979,154 in a million.
+  - On every family and algorithm, sampled replays kept promised shipments on time at least as often as the proof says, within about a point.
+  - Chain cover's one truck a shipment exposes freight least, 100 drive minutes a shipment. The plain hub exposes it most, 140.
+  Notes: The accident rates are made up. One accident in five destroys the load and the rest stop the truck for two hours. Never-before doesn't change, since an accident only makes freight later. The chance counts every accident on a drive as a miss, so it's a floor (Theorem 22).
 
-38. What to build into the system
-  - Keep the planner and checker separate. Have an independent validator replay every plan before it goes out.
-  - Report every plan with its lower bound and gap, and every shipment with its never-before and never-after minutes.
-  - Require a certificate for each structural claim, such as an elimination ordering, a tree's parents or a hub list. Check it in code anyone can read.
-  - Plant defects in the code to check the tests. A test counts only when breaking the code makes it fail.
-  - Choose the network shape for what you need to guarantee. Use a tree for the tightest bounds, a hub star for few hand-offs, or five to eight nearest neighbours for service. Never build a dense mesh.
-  - Sketch likely hubs and last-mile gaps from public data before spending money on data work.
-  - Work on bounds that split large networks by region, because that's where we lose certainty.
-  Notes: Leave this slide up for questions. Each of these is something the team can do this quarter.
+38. An economy of commitments on each plan
+  Planner | Kept, no accidents | Kept, ten times the danger | Days a business ran short, ten times the danger | Freight a run
+  Chain cover | 97.9% | 90.2% | 1,414 | 31,684
+  Banked hub | 97.5% | 88.6% | 1,750 | 42,543
+  Hub with slack | 89.2% | 81.7% | 1,758 | 41,974
+  Greedy insertion | 83.5% | 75.7% | 1,412 | 22,945
+  Hub | 38.4% | 35.4% | 9,929 | 47,137
+  Notes: Each standing order is a commitment from supplier to business, with Cube Circles' rules. With no accidents every planner but the plain hub has the same 1,316 short days, so the made-up order sizes run the shelves out, not freight. The plain hub's 38% comes from the rule that a missed hand-off is never delivered. At ten times the danger, one loss on a consolidated truck takes several businesses' orders, which is why the banked hub runs short more than insertion. A late delivery still sells the same day here.
 
-39. Where the evidence stops
-  - The shipments are made up. The Southeast and national networks come from public Census counts, with no data from any firm.
-  - Travel times are fixed. In the playground, real delays are tested only by adding random jitter.
-  - The never-after promise covers drives up to 30% longer, with no freight set down along the way. A breakdown or a closed road is outside it.
-  - The hub plans hand freight over once, at one hub. Splitting a load across trucks near customers hasn't been built yet, so some of the gap may come from the plans.
-  - Estimated drive times use straight lines times 1.2 in place of road distances.
-  Notes: Say these limits out loud. Part of rigour is knowing where the evidence stops.
+39. How simulation assumptions affect the findings
+  - Each depot has two trucks per shipment, so direct plans never run short. Reducing the fleet to one truck per depot changed the ranking.
+  - Cost is driving minutes plus 200 per truck. Waiting, hub handling and the drive home cost nothing.
+  - The simulation selects one hub, the place with the most roads. The hub planners route every shipment through it if both legs fit within the deadline, even when direct delivery costs less.
+  - Trucks make no decisions during execution. A missed hand-off fails the replay, whereas a real driver would wait. This makes sampled on-time rates for hub plans appear lower than they'd be.
+  - The simulation samples delays independently for each road. The never-after promise covers every mix, including every road at its slowest simultaneously.
+  - Every deadline includes 10 to 120 minutes beyond a lone truck's earliest delivery time. Halving or tripling that slack changed the counts without changing which plan promised most.
+  Notes: The appendix identifies each rule and its source file. The fleet and slack experiments test the first and last assumptions. The remaining assumptions haven't been tested. A handling charge at the hub or a driver waiting for a late truck could change the hub results.
 
-40. Sources
+40. What to build into the system
+  - Keep the planner and checker separate. Have an independent validator replay every plan before dispatch.
+  - Report every plan's lower bound and gap, along with every shipment's never-before and never-after minutes.
+  - Require a certificate for each structural claim, such as an elimination ordering, a tree's parents or a hub list. Use readable code to check it.
+  - Introduce defects deliberately to evaluate the tests. A test counts only if breaking the code causes it to fail.
+  - Choose a tree for tight bounds, a hub star for few hand-offs, or five to eight nearest neighbours for service. Never build a dense mesh.
+  - Use public data to identify likely hubs and last-mile coverage gaps before investing in data collection.
+  - Develop bounds that decompose large networks into regions, because the existing bounds become loose at scale.
+  Notes: Each recommendation is an action the team can take this quarter. Leave the slide visible during questions.
+
+41. Where the evidence stops
+  - The shipments are synthetic. The Southeast and national networks use public Census counts and contain no firm data.
+  - Travel times are fixed. The playground tests delays only by adding random variation.
+  - The never-after promise covers drives up to 30% longer and assumes freight isn't set down in transit. Breakdowns and road closures fall outside that guarantee.
+  - The hub plans use a single hand-off at one hub. They don't yet split loads across trucks near customers, so some of the gap may reflect the planning algorithms.
+  - Estimated drive times use straight-line distances multiplied by 1.2 instead of road distances.
+  Notes: State these limitations when discussing the results. Rigour requires recognising the scope of the evidence.
+
+42. Sources
   - G. A. Dirac, On rigid circuit graphs, Abh. Math. Sem. Univ. Hamburg 25 (1961) 71-76.
   - D. R. Fulkerson and O. A. Gross, Incidence matrices and interval graphs, Pacific J. Math. 15 (1965) 835-855.
   - F. Gavril, Algorithms for minimum coloring, maximum clique, minimum covering by cliques, and maximum independent set of a chordal graph, SIAM J. Comput. 1 (1972) 180-187.
@@ -340,61 +356,61 @@ Proving delivery plans right
   - M. X. Goemans and D. P. Williamson, A general approximation technique for constrained forest problems, SIAM J. Comput. 24 (1995) 296-317.
   - G. Kontoravdis and J. F. Bard, A GRASP for the vehicle routing problem with time windows, ORSA J. Comput. 7 (1995) 10-23.
   - US Census Bureau: 2023 Gazetteer (CBSA), 2023 population estimates, 2022 County Business Patterns.
-  Notes: Each source's record has been checked. THEORY.md says which claims were checked in the source itself.
+  Notes: The bibliographic record for each source has been checked. THEORY.md identifies the claims verified in the original sources.
 
-41. Try it
-  On the Watch page, you can watch a day of deliveries on each network. Click a truck or place to see what it carries. Lay your own roads and try to beat the protocols' scores.
-  In the lab, you can run every algorithm, see every bound and export experiments as CSV.
+43. Try it
+  The Watch page shows a day of deliveries on each network. Select a truck or place to inspect its freight. Add roads and compare your scores with those of the protocols.
+  In the lab, you can run every algorithm, inspect every bound and export experimental results as CSV.
   sgilson7.github.io/freight-tokens
-  Notes: If there's time, open the Watch page and let someone lay roads. In a minute you can see the trade-off between road minutes and service.
+  Notes: If time permits, open the Watch page and let someone add roads. In a minute, you can see how the road minutes and service measures change.
 
-42. Appendix: how the simulation runs
-  These slides give the rules the simulation follows, so you can judge which findings come from them. Each names the file in crates/core where the rule lives.
+44. Appendix: how the simulation runs
+  The simulation rules help you assess which findings depend on its design. The source files in crates/core identify where each rule is implemented.
   Notes: Use these for questions about the mechanics. None of them counts toward the talk's time.
 
-43. How an instance is made
-  - Each family's generator lays the places and roads. Drive times are whole minutes.
-  - Two depots go at random places, or the first two places on hub networks. Each has two trucks per shipment, and every truck holds 10 units.
-  - Each shipment gets a random origin and destination, 1 to 6 units, and a release minute from 0 to 120.
-  - Its deadline is its earliest direct delivery plus 10 to 120 minutes. That's the later of its release and the nearest depot's drive to its origin, plus the shortest drive to its destination.
-  - So a lone truck can always deliver every shipment on time when nothing is late.
-  Notes: The same seed and index always give the same instance, so every number in the deck can be made again.
+45. Generating a simulation instance
+  - Each family's generator constructs the places and roads. Drive times are expressed in whole minutes.
+  - Place two depots randomly, or at the first two places on hub networks. Each depot has two trucks per shipment, and every truck holds 10 units.
+  - Generate each shipment with a random origin and destination, a volume of 1 to 6 units, and a release minute from 0 to 120.
+  - Set the deadline to the earliest direct delivery plus 10 to 120 minutes. For pickup, take the later of release and the nearest depot's drive to the origin. Add the shortest drive to the destination.
+  - Consequently, a truck serving one shipment alone can always deliver it on time when nothing is delayed.
+  Notes: The same seed and index always produce the same instance, so every reported number can be reproduced.
 
-44. How slack is worked out, and when it goes negative
-  - A shipment's slack is its deadline minus the earliest any plan could deliver it: the later of its release and the nearest depot's drive to its origin, plus the shortest drive.
-  - Negative slack proves no plan is on time. The playground says why: the release plus the drive already runs past the deadline, no depot reaches the origin in time, or there's no road at all.
-  - Generated shipments start with 10 to 120 minutes of slack, so they never go negative.
-  - A plan's slack for a shipment is its deadline minus the plan's delivery. Taken at the slowest, a negative one means the plan can't promise that shipment.
-  - The banked plan's backward pass gives each truck leaving the hub the smallest of its deliveries' slacks at the slowest. That's how long it can wait.
-  Notes: Slack here is always about a deadline. Nothing in the simulation tracks slack in a truck's day or a driver's hours.
+46. Calculating slack and identifying negative slack
+  - To calculate shipment slack, first take the later of release and the nearest depot's drive to the origin. Add the shortest drive to obtain the earliest delivery. Subtract that time from the deadline.
+  - Negative slack proves that no plan can deliver on time. The playground identifies the reason. Release plus driving time exceeds the deadline, no depot can reach the origin in time, or there's no road.
+  - Generated shipments begin with 10 to 120 minutes of slack, so their initial slack never goes negative.
+  - For a particular plan, subtract its delivery minute from the shipment's deadline. If the result is negative at the slowest, the plan can't promise that shipment.
+  - The backward pass finds the smallest delivery slack at the slowest for each truck leaving the hub. That value determines how long it can wait.
+  Notes: Slack always refers to a shipment deadline here. Nothing in the simulation measures slack in a truck's day or a driver's hours.
 
-45. Trucks don't decide anything while they drive
-  - A plan is a list of steps for each truck, written before minute 0: drive a road, wait until a minute, load, unload, hand off.
-  - The validator replays the steps in order of start minute. A drive adds the road's minutes. A wait until 9:44 ends at 9:44, or straight away if the truck is already later.
-  - Nobody re-plans. A late truck carries on as soon as it can, and no truck waits for another unless its plan says so.
-  - A hand-off needs the receiving truck at the place by then. If it isn't there, the replay fails.
-  - Cost is driving minutes plus 200 a truck. Waiting, handling and the drive home are free.
-  Notes: So when trucks wait is decided entirely by the planner, as a fixed minute. That's why the banked plan's minutes matter: they're the only coordination there is.
+47. Trucks follow fixed plans during execution
+  - Before minute 0, the planner specifies each truck's sequence of actions. These are driving a road, waiting until a minute, loading, unloading and handing off.
+  - The validator replays actions in start-minute order. Driving adds the road's minutes to the clock. A wait until 9:44 ends at 9:44, or immediately if the truck is already later.
+  - The plan is fixed during execution. A late truck continues as soon as possible, and no truck waits for another unless its plan specifies it.
+  - A hand-off requires the receiving truck at the place by the scheduled minute. If it isn't there, the replay fails.
+  - Cost is driving minutes plus 200 per truck. Waiting, handling and the drive home are free.
+  Notes: The planner sets fixed minutes for waiting. The banked plan's exchange minutes matter because they provide the only coordination between trucks.
 
-46. How the planners with no hand-offs choose
+48. Planning deliveries without hand-offs
   Planner | How it builds a plan | Greedy?
-  Chain cover | Each truck carries one shipment at a time. The fewest trucks comes from matching shipments one truck could do one after another. | No. The truck count is the fewest.
-  Greedy insertion | Shipments in deadline order. Each goes where it adds least cost: any pickup and drop position on a truck already out, or a new truck at 200 plus its driving, if every deadline still holds. | Yes. One pass, never revisited.
-  Exact search | Tries every way of putting shipments on trucks, depth first, and drops a branch once it costs as much as the best found, within 200,000 steps. | No. The cheapest plan with no hand-offs, when it finishes.
-  Local search | Starts from the cheaper of those two. Takes out a truck's load, a shipment, or a shipment and its neighbours, puts them back by insertion, and keeps the change only if cost falls. | Greedy moves, kept only when they help.
-  Notes: Each of these plans with no delay at all. Only the banked hub and the slow-insertion control plan for the slowest drives.
+  Chain cover | Each truck carries one shipment at a time. Matching shipments that a truck can serve consecutively gives the minimum truck count. | No. The truck count is optimal.
+  Greedy insertion | Process shipments in deadline order. Test pickup and drop positions on existing trucks, or a new truck at 200 plus its driving cost. Choose the least costly insertion if every deadline still holds. | Yes. One pass, with placements never revisited.
+  Exact search | Explore every shipment assignment depth first. Prune a branch once its cost reaches the best known cost. The search is limited to 200,000 steps. | No. If it finishes, it finds the cheapest plan without hand-offs.
+  Local search | Start from the cheaper of greedy insertion's and exact search's plans. Remove a truck's load, a shipment, or a shipment and its neighbours. Reinsert them by insertion and retain the change only if cost falls. | Greedy moves, accepted only if cost falls.
+  Notes: These planners assume no delays. Only two plan with every drive at its slowest, the banked hub and the slow-insertion control.
 
-47. How the hub planners choose
+49. Planning deliveries through the hub
   Planner | How it builds a plan | When trucks wait
-  Hub | The hub is the place with the most roads. In deadline order, shipments go greedily onto trucks bringing freight in, then in order of arrival onto trucks taking it out. Anything that can't make both legs in time goes by greedy insertion. | A truck taking freight out leaves once its last shipment has arrived, with no delay. The truck bringing each shipment in hands it over then.
-  Hub with slack | The same. | Each shipment counts as ready 30% of its inbound driving later.
-  Banked hub | The same, planned with every road 30% slower. Shipments no truck can carry at the slowest go on trucks planned at the usual minutes, with no promise. | Both trucks of each hand-off wait until its exchange minute, from the sweep.
-  Notes: Packing the legs is greedy in all three. The only exact part is the fewest exchange minutes.
+  Hub | Choose the place with the most roads as the hub. Assign shipments greedily to inbound trucks in deadline order, then to outbound trucks in arrival order. Use greedy insertion for shipments that can't complete both legs on time. | An outbound truck departs as soon as its last shipment arrives, without waiting. The inbound truck hands off each shipment at that minute.
+  Hub with slack | Same as Hub. | Treat each shipment as ready after an additional 30% of its inbound driving time.
+  Banked hub | Use the same procedure with every road 30% slower. Assign shipments that no truck can carry at the slowest to trucks planned at normal drive times, without a promise. | Both trucks in each hand-off wait until the exchange minute determined by the sweep.
+  Notes: All three planners pack the legs greedily. The only exact optimisation is finding the fewest exchange minutes.
 
-48. How delays are drawn and judged
-  - Each replay gives every road a whole number of extra minutes, drawn evenly from 0 to 30% of its drive. Every truck on that road in that replay gets the same delay.
-  - Each plan gets 40 replays with fixed seeds, so every run gives the same numbers.
-  - A replay counts as on time only with no late delivery and no missed hand-off.
-  - The plan never changes between replays. Its waits stay at the same minutes.
-  - The never-after promise doesn't sample. It works out each step's minute with every road at its fastest and at its slowest, and proves every mix in between is no worse.
-  Notes: Forty samples can miss a bad mix: 42 plans passed all 40 and were still late at the slowest.
+50. Sampling delays and evaluating replays
+  - In each replay, draw a whole number of extra minutes uniformly for every road, from 0 to 30% of its drive time. Every truck on that road receives the same delay in that replay.
+  - Each plan has 40 replays with fixed seeds, so every run reproduces the same numbers.
+  - A replay counts as on time only if no delivery is late and no hand-off is missed.
+  - The plan never changes between replays, and its scheduled waits remain fixed.
+  - The never-after promise uses bounds instead of samples. Calculate each step's minute with every road at its fastest and at its slowest. Then prove that every intermediate mix is no worse.
+  Notes: Sampling can miss an unfavourable combination of delays. Of the plans tested, 42 passed all 40 samples and were still late at the slowest.
